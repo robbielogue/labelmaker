@@ -1,759 +1,465 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LabelMaker — D30N Strip Printer</title>
-<style>
-  :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-alt: #0b1220;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
-    --green: #10b981;
-    --amber: #f59e0b;
-    --red: #ef4444;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.4;
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(15, 23, 42, 0.95);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .logo-badge {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: -0.5px;
-    color: #fff;
-    flex-shrink: 0;
-  }
-  .brand h1 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-  }
-  .brand p {
-    margin: 0;
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .bt-btn {
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 7px 13px;
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-  }
-  .bt-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #64748b;
-  }
-  .bt-dot.connected {
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-  }
-  main {
-    max-width: 540px;
-    margin: 0 auto;
-    padding: 16px 16px 48px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-  }
-  .preview-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .tape-stage {
-    background: var(--card-alt);
-    border: 1px dashed var(--border);
-    border-radius: 10px;
-    padding: 18px 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .tape-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 380px;
-    aspect-ratio: 40 / 12;
-    background: #ffffff;
-    border-radius: 8px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-    border: 2px solid #cbd5e1;
-  }
-  .tape-wrapper.yellow-tape {
-    background: #fde047;
-    border-color: #eab308;
-  }
-  canvas#labelCanvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-    mix-blend-mode: multiply;
-  }
-  .tape-toggle-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 4px;
-  }
-  .chip-btn {
-    background: var(--card);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .chip-btn.active {
-    background: rgba(59, 130, 246, 0.2);
-    color: #93c5fd;
-    border-color: var(--accent);
-  }
-  .field {
-    margin-bottom: 12px;
-  }
-  .field:last-child {
-    margin-bottom: 0;
-  }
-  .label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-  }
-  label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #e2e8f0;
-  }
-  .clear-link {
-    background: none;
-    border: none;
-    color: #60a5fa;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 2px 4px;
-    cursor: pointer;
-  }
-  input[type="text"] {
-    width: 100%;
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 14px;
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 600;
-    outline: none;
-  }
-  input[type="text"]:focus {
-    border-color: var(--accent);
-  }
-  input[type="text"]::placeholder {
-    color: #475569;
-    font-weight: 400;
-  }
-  .controls-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .control-box {
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 10px;
-  }
-  .control-box span.title {
-    display: block;
-    font-size: 11px;
-    color: var(--muted);
-    margin-bottom: 6px;
-    font-weight: 600;
-    text-transform: uppercase;
-  }
-  .seg-group {
-    display: flex;
-    gap: 4px;
-  }
-  .seg-btn {
-    flex: 1;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 700;
-    padding: 6px 4px;
-    border-radius: 7px;
-    cursor: pointer;
-  }
-  .seg-btn.active {
-    background: var(--card);
-    color: var(--text);
-    border-color: var(--border);
-  }
-  .qty-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .qty-btn {
-    width: 32px;
-    height: 28px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .qty-val {
-    font-size: 15px;
-    font-weight: 800;
-    min-width: 28px;
-    text-align: center;
-  }
-  .actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .btn-primary {
-    width: 100%;
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 12px;
-    padding: 15px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .btn-primary:active {
-    background: var(--accent-hover);
-  }
-  .btn-primary:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  .btn-secondary {
-    width: 100%;
-    background: var(--card-alt);
-    color: #e2e8f0;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .status-bar {
-    font-size: 13px;
-    text-align: center;
-    color: var(--muted);
-    min-height: 20px;
-  }
-  .status-bar.ok { color: var(--green); }
-  .status-bar.warn { color: var(--amber); }
-  .status-bar.err { color: var(--red); }
-  .recent-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .recent-pill {
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    color: #e2e8f0;
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: left;
-  }
-  .recent-pill small {
-    display: block;
-    color: var(--muted);
-    font-size: 10px;
-    font-weight: 400;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LabelMaker — 12×40mm Strip Printer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .bt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bt-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .bt-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .preview-wrap {
+      background: #090d16;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    canvas#previewCanvas {
+      background: #ffffff;
+      border-radius: 6px;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .preview-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    label.field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    select, input[type="range"] {
+      width: 100%;
+    }
+    select {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+    }
+    .chip-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+    }
+    .btn {
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:active {
+      background: var(--accent-hover);
+    }
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.2em;
+    }
+    .status.err {
+      color: var(--danger);
+    }
+    .status.ok {
+      color: var(--success);
+    }
+  </style>
 </head>
 <body>
-
-<header>
-  <div class="brand">
-    <div class="logo-badge">LM</div>
-    <div>
-      <h1>LabelMaker</h1>
-      <p>12×40mm Plain Strip Printer</p>
-    </div>
-  </div>
-  <button class="bt-btn" id="btBtn" onclick="connectPrinter()">
-    <span class="bt-dot" id="btDot"></span>
-    <span id="btLabel">Connect D30N</span>
-  </button>
-</header>
-
-<main>
-  <div class="card">
-    <div class="preview-header">
-      <span>Live Tape Preview (12×40mm)</span>
-      <span id="fontReadout">Auto Fit</span>
-    </div>
-    <div class="tape-stage">
-      <div class="tape-wrapper" id="tapeWrapper">
-        <canvas id="labelCanvas" width="320" height="96"></canvas>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>LabelMaker</h1>
+        <p>12×40mm Plain Strip Printer</p>
       </div>
-      <div class="tape-toggle-row">
-        <button class="chip-btn active" id="tapeWhiteBtn" onclick="setTapeColor('white')">White Tape</button>
-        <button class="chip-btn" id="tapeYellowBtn" onclick="setTapeColor('yellow')">Yellow Tape</button>
-        <button class="chip-btn active" id="capsBtn" onclick="toggleCaps()">ALL CAPS: ON</button>
-      </div>
-    </div>
-  </div>
+      <button id="connectBtn" class="bt-pill" type="button">
+        <span id="btDot" class="bt-dot"></span>
+        <span id="btLabel">Connect D30N</span>
+      </button>
+    </header>
 
-  <div class="card">
-    <div class="field">
-      <div class="label-row">
-        <label for="line1Input">Line 1 (Main Header)</label>
-        <button class="clear-link" onclick="clearInputs()">Clear All</button>
+    <div class="card">
+      <div class="preview-wrap">
+        <canvas id="previewCanvas" width="320" height="96"></canvas>
+        <div class="preview-meta">12×40mm Die-Cut Gap Label • 203 DPI</div>
       </div>
-      <input type="text" id="line1Input" placeholder="e.g. DRAWER 4 or SCREWS" oninput="renderLabel()" autocomplete="off">
-    </div>
 
-    <div class="field">
-      <div class="label-row">
-        <label for="line2Input">Line 2 (Optional Detail)</label>
+      <div>
+        <label class="field-label" for="labelText">
+          <span>Label Text (1 or 2 lines)</span>
+          <span id="clearBtn" style="color:#60a5fa;cursor:pointer;">Clear</span>
+        </label>
+        <textarea id="labelText" placeholder="Type label text...&#10;Second line optional">CAMPING GEAR</textarea>
       </div>
-      <input type="text" id="line2Input" placeholder="e.g. 1/4&quot; Drive Sockets (leave blank for big 1-line)" oninput="renderLabel()" autocomplete="off">
-    </div>
 
-    <div class="controls-grid">
-      <div class="control-box">
-        <span class="title">Text Scale</span>
-        <div class="seg-group">
-          <button class="seg-btn active" data-scale="auto" onclick="setScale('auto')">Auto</button>
-          <button class="seg-btn" data-scale="large" onclick="setScale('large')">Max</button>
-          <button class="seg-btn" data-scale="compact" onclick="setScale('compact')">Small</button>
+      <div class="row">
+        <div>
+          <label class="field-label" for="fontSize">
+            <span>Text Size</span>
+            <span id="fontSizeVal">Auto</span>
+          </label>
+          <input id="fontSize" type="range" min="0" max="64" value="0" />
+        </div>
+        <div>
+          <label class="field-label" for="copies">
+            <span>Copies</span>
+            <span id="copiesVal">1</span>
+          </label>
+          <input id="copies" type="range" min="1" max="10" value="1" />
         </div>
       </div>
 
-      <div class="control-box">
-        <span class="title">Copies to Print</span>
-        <div class="qty-row">
-          <button class="qty-btn" onclick="changeQty(-1)">−</button>
-          <span class="qty-val" id="qtyVal">1×</span>
-          <button class="qty-btn" onclick="changeQty(1)">+</button>
-        </div>
+      <div class="toggle-row">
+        <button id="boldBtn" class="chip-btn active" type="button">Bold</button>
+        <button id="borderBtn" class="chip-btn" type="button">Border</button>
+        <button id="alignBtn" class="chip-btn active" type="button">Center</button>
       </div>
+
+      <div class="actions">
+        <button id="savePngBtn" class="btn btn-secondary" type="button">Save PNG</button>
+        <button id="printBtn" class="btn btn-primary" type="button">Print to D30N</button>
+      </div>
+
+      <div id="statusMsg" class="status">Ready • Open in Bluefy for Bluetooth printing</div>
     </div>
   </div>
 
-  <div class="actions">
-    <button class="btn-primary" id="printBtn" onclick="printLabel()">Print to D30N</button>
-    <button class="btn-secondary" onclick="savePng()">Save Label as PNG</button>
-    <div class="status-bar" id="statusBar">Ready — enter text above to preview</div>
-  </div>
+  <script>
+    // Phomemo D30 / D30N 12x40mm (96px x 320px preview, 288 rows feed so gap sensor stops without blank feed)
+    const LABEL_W = 320;
+    const LABEL_H = 96;
+    const PRINT_FEED_ROWS = 288;
 
-  <div class="card" id="recentCard" style="display:none;">
-    <div class="preview-header" style="margin-bottom:4px;">
-      <span>Recent Labels (Tap to Reload)</span>
-      <button class="clear-link" onclick="clearRecent()">Clear</button>
-    </div>
-    <div class="recent-list" id="recentList"></div>
-  </div>
-</main>
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const labelText = document.getElementById("labelText");
+    const fontSizeInput = document.getElementById("fontSize");
+    const fontSizeVal = document.getElementById("fontSizeVal");
+    const copiesInput = document.getElementById("copies");
+    const copiesVal = document.getElementById("copiesVal");
+    const boldBtn = document.getElementById("boldBtn");
+    const borderBtn = document.getElementById("borderBtn");
+    const alignBtn = document.getElementById("alignBtn");
+    const connectBtn = document.getElementById("connectBtn");
+    const btDot = document.getElementById("btDot");
+    const btLabel = document.getElementById("btLabel");
+    const printBtn = document.getElementById("printBtn");
+    const savePngBtn = document.getElementById("savePngBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusMsg = document.getElementById("statusMsg");
 
-<script>
-  const CANVAS_W = 320; // 40mm @ 203 DPI
-  const CANVAS_H = 96;  // 12mm @ 203 DPI
-  const PAD_X = 14;
-  const PAD_Y = 8;
+    let isBold = true;
+    let hasBorder = false;
+    let alignMode = "center"; // center | left
+    let bleDevice = null;
+    let writeChar = null;
 
-  let scaleMode = 'auto';
-  let allCaps = true;
-  let copies = 1;
-  let btDevice = null;
-  let btChar = null;
-
-  const canvas = document.getElementById('labelCanvas');
-  const ctx = canvas.getContext('2d');
-
-  function setStatus(msg, type = '') {
-    const el = document.getElementById('statusBar');
-    el.textContent = msg;
-    el.className = 'status-bar' + (type ? ' ' + type : '');
-  }
-
-  function setTapeColor(color) {
-    const wrap = document.getElementById('tapeWrapper');
-    document.getElementById('tapeWhiteBtn').classList.toggle('active', color === 'white');
-    document.getElementById('tapeYellowBtn').classList.toggle('active', color === 'yellow');
-    wrap.classList.toggle('yellow-tape', color === 'yellow');
-  }
-
-  function toggleCaps() {
-    allCaps = !allCaps;
-    const btn = document.getElementById('capsBtn');
-    btn.textContent = allCaps ? 'ALL CAPS: ON' : 'ALL CAPS: OFF';
-    btn.classList.toggle('active', allCaps);
-    renderLabel();
-  }
-
-  function setScale(mode) {
-    scaleMode = mode;
-    document.querySelectorAll('.seg-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.scale === mode);
-    });
-    renderLabel();
-  }
-
-  function changeQty(delta) {
-    copies = Math.max(1, Math.min(10, copies + delta));
-    document.getElementById('qtyVal').textContent = copies + '×';
-    document.getElementById('printBtn').textContent =
-      copies > 1 ? `Print ${copies} Copies to D30N` : 'Print to D30N';
-  }
-
-  function clearInputs() {
-    document.getElementById('line1Input').value = '';
-    document.getElementById('line2Input').value = '';
-    renderLabel();
-    document.getElementById('line1Input').focus();
-  }
-
-  function fitFontSize(text, maxW, maxSize, minSize, weight) {
-    let size = maxSize;
-    while (size > minSize) {
-      ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-      if (ctx.measureText(text).width <= maxW) break;
-      size -= 2;
-    }
-    return size;
-  }
-
-  function renderLabel() {
-    let l1 = document.getElementById('line1Input').value.trim();
-    let l2 = document.getElementById('line2Input').value.trim();
-
-    if (allCaps) {
-      l1 = l1.toUpperCase();
-      l2 = l2.toUpperCase();
+    function setStatus(msg, type = "") {
+      statusMsg.textContent = msg;
+      statusMsg.className = "status " + type;
     }
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    function renderLabel() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, LABEL_W, LABEL_H);
 
-    if (!l1 && !l2) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 22px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('TYPE LABEL TEXT', CANVAS_W / 2, CANVAS_H / 2);
-      document.getElementById('fontReadout').textContent = 'Preview';
-      return;
-    }
+      if (hasBorder) {
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, LABEL_W - 8, LABEL_H - 8);
+      }
 
-    const availW = CANVAS_W - PAD_X * 2;
-    const scaleFactor = scaleMode === 'compact' ? 0.72 : (scaleMode === 'large' ? 1.05 : 1.0);
+      const raw = labelText.value || "";
+      const lines = raw.split("\n").map(s => s.trim()).filter((_, idx, arr) => arr.length === 1 || idx < 3);
+      if (lines.length === 0) return;
 
-    ctx.fillStyle = '#000000';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+      const padX = hasBorder ? 14 : 10;
+      const padY = hasBorder ? 10 : 6;
+      const maxW = LABEL_W - padX * 2;
+      const maxH = LABEL_H - padY * 2;
 
-    if (l1 && !l2) {
-      // Single-line mode: maximize height and width
-      const maxH = Math.min(72, Math.round(66 * scaleFactor));
-      const size = fitFontSize(l1, availW, maxH, 16, '900');
-      ctx.font = `900 ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-      ctx.fillText(l1, CANVAS_W / 2, CANVAS_H / 2 + 2);
-      document.getElementById('fontReadout').textContent = `1-Line • ${size}px`;
-    } else if (!l1 && l2) {
-      const maxH = Math.min(64, Math.round(56 * scaleFactor));
-      const size = fitFontSize(l2, availW, maxH, 16, '800');
-      ctx.font = `800 ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-      ctx.fillText(l2, CANVAS_W / 2, CANVAS_H / 2 + 2);
-      document.getElementById('fontReadout').textContent = `1-Line • ${size}px`;
-    } else {
-      // Two-line stacked mode: bold header + crisp subtitle
-      const max1 = Math.min(46, Math.round(42 * scaleFactor));
-      const max2 = Math.min(28, Math.round(25 * scaleFactor));
-      const s1 = fitFontSize(l1, availW, max1, 14, '900');
-      const s2 = fitFontSize(l2, availW, max2, 12, '700');
+      let size = parseInt(fontSizeInput.value, 10);
+      fontSizeVal.textContent = size === 0 ? "Auto" : size + "px";
 
-      const gap = 6;
-      const totalH = s1 + s2 + gap;
-      const startY = (CANVAS_H - totalH) / 2;
+      const weight = isBold ? "700" : "500";
+      const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
 
-      ctx.font = `900 ${s1}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-      ctx.fillText(l1, CANVAS_W / 2, startY + s1 / 2 + 1);
+      if (size === 0) {
+        size = lines.length === 1 ? 58 : 34;
+        while (size > 12) {
+          ctx.font = `${weight} ${size}px ${family}`;
+          const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
+          const totalH = lines.length * (size * 1.12);
+          if (widest <= maxW && totalH <= maxH) break;
+          size -= 2;
+        }
+      }
 
-      ctx.font = `700 ${s2}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-      ctx.fillText(l2, CANVAS_W / 2, startY + s1 + gap + s2 / 2 + 1);
+      ctx.font = `${weight} ${size}px ${family}`;
+      ctx.fillStyle = "#000000";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = alignMode;
 
-      document.getElementById('fontReadout').textContent = `2-Line • ${s1}/${s2}px`;
-    }
-  }
+      const lineHeight = size * 1.14;
+      const blockH = lines.length * lineHeight;
+      let startY = (LABEL_H - blockH) / 2 + lineHeight / 2;
+      const x = alignMode === "center" ? LABEL_W / 2 : padX;
 
-  async function connectPrinter() {
-    if (!navigator.bluetooth) {
-      setStatus('Web Bluetooth not available — open via Bluefy shortcut', 'warn');
-      return;
-    }
-    try {
-      setStatus('Scanning for D30N...', '');
-      btDevice = await navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'D30' }, { namePrefix: 'Phomemo' }],
-        optionalServices: [
-          '0000ff00-0000-1000-8000-00805f9b34fb',
-          '49535343-fe7d-4ae5-8fa9-9fafd205e455'
-        ]
+      lines.forEach((line, i) => {
+        ctx.fillText(line, x, startY + i * lineHeight, maxW);
       });
-      btDevice.addEventListener('gattserverdisconnected', () => {
-        btChar = null;
-        document.getElementById('btDot').classList.remove('connected');
-        document.getElementById('btLabel').textContent = 'Connect D30N';
-        setStatus('Printer disconnected', 'warn');
-      });
+    }
 
-      const server = await btDevice.gatt.connect();
-      const services = await server.getPrimaryServices();
-      for (const svc of services) {
-        const chars = await svc.getCharacteristics();
-        for (const ch of chars) {
-          if (ch.properties.write || ch.properties.writeWithoutResponse) {
-            btChar = ch;
-            break;
+    // Rotate 320x96 landscape canvas into 96x288 vertical print head raster (12 bytes per row, no extra blank label feed)
+    function buildPhomemoRaster() {
+      const rot = document.createElement("canvas");
+      rot.width = LABEL_H;          // 96 px print head width (12 bytes)
+      rot.height = PRINT_FEED_ROWS; // 288 px feed length so D30N halts on the first die-cut gap
+      const rctx = rot.getContext("2d");
+
+      rctx.fillStyle = "#ffffff";
+      rctx.fillRect(0, 0, rot.width, rot.height);
+      rctx.save();
+      rctx.translate(rot.width, 0);
+      rctx.rotate(Math.PI / 2);
+      rctx.drawImage(canvas, 0, 0, LABEL_W, LABEL_H, 0, 0, PRINT_FEED_ROWS, LABEL_H);
+      rctx.restore();
+
+      const img = rctx.getImageData(0, 0, rot.width, rot.height).data;
+      const bytesPerRow = rot.width / 8; // 12 bytes
+      const rows = rot.height;           // 288 rows
+      const raster = new Uint8Array(bytesPerRow * rows);
+
+      for (let y = 0; y < rows; y++) {
+        for (let bx = 0; bx < bytesPerRow; bx++) {
+          let byte = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const x = bx * 8 + bit;
+            const idx = (y * rot.width + x) * 4;
+            const lum = (img[idx] + img[idx + 1] + img[idx + 2]) / 3;
+            if (lum < 160) {
+              byte |= (0x80 >> bit);
+            }
           }
-        }
-        if (btChar) break;
-      }
-
-      if (!btChar) throw new Error('No writable Bluetooth characteristic found');
-
-      document.getElementById('btDot').classList.add('connected');
-      document.getElementById('btLabel').textContent = btDevice.name || 'D30N';
-      setStatus(`Connected to ${btDevice.name || 'D30N'}`, 'ok');
-    } catch (err) {
-      setStatus('Bluetooth: ' + err.message, 'err');
-    }
-  }
-
-  function buildD30RasterBytes() {
-    // Rotate 320x96 landscape canvas 90 deg CW -> 96px wide (12 bytes/row) x 320 rows tall
-    const imgData = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
-    const widthBytes = CANVAS_H / 8; // 12 bytes
-    const heightRows = CANVAS_W;     // 320 rows
-    const raster = new Uint8Array(widthBytes * heightRows);
-
-    for (let x = 0; x < CANVAS_W; x++) {
-      const outRow = x;
-      for (let y = 0; y < CANVAS_H; y++) {
-        const srcX = x;
-        const srcY = CANVAS_H - 1 - y;
-        const idx = (srcY * CANVAS_W + srcX) * 4;
-        const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-        if (lum < 165) {
-          const byteIdx = outRow * widthBytes + (y >> 3);
-          raster[byteIdx] |= (0x80 >> (y & 7));
+          raster[y * bytesPerRow + bx] = byte;
         }
       }
+      return { raster, bytesPerRow, rows };
     }
 
-    const header = new Uint8Array([
-      0x1b, 0x40,       // Initialize
-      0x1b, 0x61, 0x01, // Center align
-      0x1f, 0x11, 0x02, 0x04, // Density / speed
-      0x1d, 0x76, 0x30, 0x00,
-      widthBytes & 0xff, (widthBytes >> 8) & 0xff,
-      heightRows & 0xff, (heightRows >> 8) & 0xff
-    ]);
-
-    const footer = new Uint8Array([0x1b, 0x64, 0x03]); // Feed to cutter
-    const packet = new Uint8Array(header.length + raster.length + footer.length);
-    packet.set(header, 0);
-    packet.set(raster, header.length);
-    packet.set(footer, header.length + raster.length);
-    return packet;
-  }
-
-  async function writeChunks(data) {
-    const chunkSize = 100;
-    for (let i = 0; i < data.length; i += chunkSize) {
-      const slice = data.slice(i, i + chunkSize);
-      if (btChar.properties.writeWithoutResponse) {
-        await btChar.writeValueWithoutResponse(slice);
-      } else {
-        await btChar.writeValue(slice);
+    async function writeChunks(characteristic, data) {
+      const CHUNK = 64;
+      for (let i = 0; i < data.length; i += CHUNK) {
+        const slice = data.slice(i, i + CHUNK);
+        if (characteristic.properties.writeWithoutResponse) {
+          await characteristic.writeValueWithoutResponse(slice);
+        } else {
+          await characteristic.writeValue(slice);
+        }
+        await new Promise(r => setTimeout(r, 12));
       }
-      await new Promise(r => setTimeout(r, 18));
-    }
-  }
-
-  async function printLabel() {
-    const l1 = document.getElementById('line1Input').value.trim();
-    const l2 = document.getElementById('line2Input').value.trim();
-    if (!l1 && !l2) {
-      setStatus('Enter text on Line 1 or Line 2 first', 'warn');
-      return;
     }
 
-    saveRecent(l1, l2);
-
-    if (!btChar) {
-      await connectPrinter();
-      if (!btChar) return;
-    }
-
-    const btn = document.getElementById('printBtn');
-    btn.disabled = true;
-
-    try {
-      const packet = buildD30RasterBytes();
-      for (let c = 1; c <= copies; c++) {
-        setStatus(copies > 1 ? `Printing copy ${c} of ${copies}...` : 'Printing to D30N...', '');
-        await writeChunks(packet);
-        if (c < copies) await new Promise(r => setTimeout(r, 650));
+    async function connectPrinter() {
+      if (!navigator.bluetooth) {
+        setStatus("Web Bluetooth unavailable — open in Bluefy on iOS.", "err");
+        return false;
       }
-      setStatus(copies > 1 ? `Printed ${copies} labels!` : 'Printed!', 'ok');
-    } catch (err) {
-      setStatus('Print error: ' + err.message, 'err');
-    } finally {
-      btn.disabled = false;
-    }
-  }
+      try {
+        setStatus("Scanning for D30 / D30N...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            "0000ff00-0000-1000-8000-00805f9b34fb",
+            "0000ae30-0000-1000-8000-00805f9b34fb",
+            "49535343-fe7d-4ae5-8fa9-9fafd205e455"
+          ]
+        });
 
-  function savePng() {
-    const l1 = document.getElementById('line1Input').value.trim() || 'label';
-    const slug = l1.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'label';
-    const link = document.createElement('a');
-    link.download = `${slug}-12x40mm.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    setStatus('Saved PNG image', 'ok');
-  }
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          writeChar = null;
+          btDot.classList.remove("connected");
+          btLabel.textContent = "Connect D30N";
+          setStatus("Printer disconnected.", "err");
+        });
 
-  function saveRecent(l1, l2) {
-    try {
-      const key = 'labelmaker_recent_v1';
-      let list = JSON.parse(localStorage.getItem(key) || '[]');
-      list = list.filter(item => !(item.l1 === l1 && item.l2 === l2));
-      list.unshift({ l1, l2 });
-      list = list.slice(0, 10);
-      localStorage.setItem(key, JSON.stringify(list));
-      renderRecent();
-    } catch (e) {}
-  }
+        const server = await bleDevice.gatt.connect();
+        const services = await server.getPrimaryServices();
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              writeChar = ch;
+              break;
+            }
+          }
+          if (writeChar) break;
+        }
 
-  function clearRecent() {
-    localStorage.removeItem('labelmaker_recent_v1');
-    renderRecent();
-  }
+        if (!writeChar) {
+          setStatus("Connected, but no writable print channel found.", "err");
+          return false;
+        }
 
-  function renderRecent() {
-    const card = document.getElementById('recentCard');
-    const container = document.getElementById('recentList');
-    let list = [];
-    try {
-      list = JSON.parse(localStorage.getItem('labelmaker_recent_v1') || '[]');
-    } catch (e) {}
-
-    if (!list.length) {
-      card.style.display = 'none';
-      return;
+        btDot.classList.add("connected");
+        btLabel.textContent = bleDevice.name || "D30N Connected";
+        setStatus("Connected to " + (bleDevice.name || "D30N"), "ok");
+        return true;
+      } catch (err) {
+        setStatus("Bluetooth cancelled or failed: " + err.message, "err");
+        return false;
+      }
     }
 
-    card.style.display = 'block';
-    container.innerHTML = '';
-    list.forEach(item => {
-      const btn = document.createElement('button');
-      btn.className = 'recent-pill';
-      btn.innerHTML = `${escapeHtml(item.l1 || item.l2)}${item.l1 && item.l2 ? `<small>${escapeHtml(item.l2)}</small>` : ''}`;
-      btn.onclick = () => {
-        document.getElementById('line1Input').value = item.l1;
-        document.getElementById('line2Input').value = item.l2;
-        renderLabel();
-      };
-      container.appendChild(btn);
-    });
-  }
+    async function printLabel() {
+      if (!writeChar) {
+        const ok = await connectPrinter();
+        if (!ok) return;
+      }
 
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  }
+      const copies = parseInt(copiesInput.value, 10) || 1;
+      const { raster, bytesPerRow, rows } = buildPhomemoRaster();
 
-  renderLabel();
-  renderRecent();
-</script>
-</body>
-</html>
+      // Phomemo D30/D30N ESC
