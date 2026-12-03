@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -284,7 +284,46 @@
     .status.err {
       color: var(--danger);
     }
-    /* Optional Alphabetical List Card */
+    /* Cabinet Selector & Alphabetical List Card */
+    .cab-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cab-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .cab-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+    .cab-btn {
+      padding: 7px 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .cab-btn.active {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
     .log-controls {
       display: flex;
       align-items: center;
@@ -339,7 +378,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
+      padding: 9px 10px;
       border-radius: 10px;
       background: #0f172a;
       border: 1px solid var(--border);
@@ -350,7 +389,7 @@
     .alpha-left {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       min-width: 0;
       flex: 1;
       cursor: pointer;
@@ -366,6 +405,22 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .cab-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cab-badge.has-cab {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+    }
     .del-item-btn {
       background: transparent;
       border: none;
@@ -374,6 +429,7 @@
       font-weight: 700;
       padding: 2px 6px;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .empty-log {
       text-align: center;
@@ -421,7 +477,7 @@
           <span>Line 1 (Main Header)</span>
           <span id="clearBtn" class="clear-link">Clear All</span>
         </div>
-        <input id="line1Input" type="text" placeholder="e.g. DRAWER 4 or SCREWS" autocomplete="off" />
+        <input id="line1Input" type="text" placeholder="e.g. SNAP RINGS or SCREWS" autocomplete="off" />
       </div>
 
       <div class="field-group">
@@ -455,11 +511,31 @@
     <button id="printBtn" class="print-btn" type="button">Print to D30N</button>
     <div id="statusMsg" class="status">Ready • Tap Connect D30N or Print in Bluefy</div>
 
-    <!-- Optional Alphabetical Organizer List -->
+    <!-- Cabinet Selector & Alphabetical Organizer List -->
     <div class="card">
       <div class="preview-header">
-        <span>A–Z ORGANIZER LIST</span>
+        <span>CABINET &amp; A–Z ORGANIZER</span>
         <span id="logCount">0 SAVED</span>
+      </div>
+
+      <div class="cab-box">
+        <div class="cab-header">
+          <span>DRAWER CABINET (PRINTS IN TOP-LEFT)</span>
+          <span id="cabActiveLabel">NONE</span>
+        </div>
+        <div id="cabGrid" class="cab-grid">
+          <button class="cab-btn active" data-cab="0" type="button">None</button>
+          <button class="cab-btn" data-cab="1" type="button">#1</button>
+          <button class="cab-btn" data-cab="2" type="button">#2</button>
+          <button class="cab-btn" data-cab="3" type="button">#3</button>
+          <button class="cab-btn" data-cab="4" type="button">#4</button>
+          <button class="cab-btn" data-cab="5" type="button">#5</button>
+          <button class="cab-btn" data-cab="6" type="button">#6</button>
+          <button class="cab-btn" data-cab="7" type="button">#7</button>
+          <button class="cab-btn" data-cab="8" type="button">#8</button>
+          <button class="cab-btn" data-cab="9" type="button">#9</button>
+          <button class="cab-btn" data-cab="10" type="button">#10</button>
+        </div>
       </div>
 
       <div class="log-controls">
@@ -474,7 +550,7 @@
 
       <ul id="alphaList" class="alpha-list"></ul>
       <div id="emptyLogMsg" class="empty-log">
-        Printed labels will appear here in A–Z order while Save &amp; Sort is ON.
+        Printed or manually added labels appear here in A–Z order.
       </div>
     </div>
   </div>
@@ -485,9 +561,11 @@
     const LABEL_W = 320;
     const LABEL_H = 96;
     const PRINT_FEED_ROWS = 288;
+    const MAX_CABINETS = 10;
 
     const STORAGE_LIST_KEY = "labelmaker_az_list_v1";
     const STORAGE_ENABLED_KEY = "labelmaker_az_enabled_v1";
+    const STORAGE_CAB_KEY = "labelmaker_active_cab_v1";
 
     const canvas = document.getElementById("previewCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -508,6 +586,8 @@
     const printBtn = document.getElementById("printBtn");
     const statusMsg = document.getElementById("statusMsg");
 
+    const cabBtns = document.querySelectorAll(".cab-btn");
+    const cabActiveLabel = document.getElementById("cabActiveLabel");
     const toggleLogBtn = document.getElementById("toggleLogBtn");
     const resetLogBtn = document.getElementById("resetLogBtn");
     const manualAddInput = document.getElementById("manualAddInput");
@@ -523,12 +603,20 @@
     let bleDevice = null;
     let writeChar = null;
 
-    // Load saved list & toggle state
+    // Load saved cabinet, toggle, and list state
+    let activeCabinet = parseInt(localStorage.getItem(STORAGE_CAB_KEY) || "0", 10) || 0;
     let logEnabled = localStorage.getItem(STORAGE_ENABLED_KEY) !== "false";
     let savedLabels = [];
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_LIST_KEY) || "[]");
-      if (Array.isArray(raw)) savedLabels = raw;
+      if (Array.isArray(raw)) {
+        savedLabels = raw.map((item) => ({
+          display: item.display || "",
+          l1: item.l1 || "",
+          l2: item.l2 || "",
+          cabinet: Number.isFinite(item.cabinet) ? item.cabinet : 0
+        }));
+      }
     } catch (_) {
       savedLabels = [];
     }
@@ -536,6 +624,15 @@
     function saveListState() {
       localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(savedLabels));
       localStorage.setItem(STORAGE_ENABLED_KEY, String(logEnabled));
+      localStorage.setItem(STORAGE_CAB_KEY, String(activeCabinet));
+    }
+
+    function updateCabinetUI() {
+      cabBtns.forEach((btn) => {
+        const num = parseInt(btn.dataset.cab, 10);
+        btn.classList.toggle("active", num === activeCabinet);
+      });
+      cabActiveLabel.textContent = activeCabinet > 0 ? `CABINET #${activeCabinet}` : "NONE";
     }
 
     function renderAlphaList() {
@@ -572,8 +669,27 @@
         left.addEventListener("click", () => {
           line1Input.value = item.l1 || "";
           line2Input.value = item.l2 || "";
+          if (Number.isFinite(item.cabinet)) {
+            activeCabinet = item.cabinet;
+            updateCabinetUI();
+            saveListState();
+          }
           renderLabel();
           setStatus(`Loaded "${item.display}" into editor`);
+        });
+
+        const cabBadge = document.createElement("button");
+        cabBadge.type = "button";
+        cabBadge.className = "cab-badge" + (item.cabinet > 0 ? " has-cab" : "");
+        cabBadge.textContent = item.cabinet > 0 ? `#${item.cabinet}` : "No Cab";
+        cabBadge.title = "Tap to change cabinet number";
+        cabBadge.addEventListener("click", () => {
+          const target = savedLabels.find((x) => x.display.toLowerCase() === item.display.toLowerCase());
+          if (target) {
+            target.cabinet = ((target.cabinet || 0) + 1) % (MAX_CABINETS + 1);
+            saveListState();
+            renderAlphaList();
+          }
         });
 
         const delBtn = document.createElement("button");
@@ -588,38 +704,50 @@
         });
 
         li.appendChild(left);
+        li.appendChild(cabBadge);
         li.appendChild(delBtn);
         alphaList.appendChild(li);
       });
     }
 
-    function addLabelEntry(l1, l2) {
+    function addLabelEntry(l1, l2, cabinet) {
       const display = [l1, l2].filter(Boolean).join(" — ");
-      if (!display) return false;
+      if (!display) return "empty";
 
-      const exists = savedLabels.some((x) => x.display.toLowerCase() === display.toLowerCase());
-      if (!exists) {
-        savedLabels.push({ display, l1, l2 });
+      const existing = savedLabels.find((x) => x.display.toLowerCase() === display.toLowerCase());
+      if (!existing) {
+        savedLabels.push({ display, l1, l2, cabinet: cabinet || 0 });
         saveListState();
         renderAlphaList();
-        return true;
+        return "added";
       }
-      return false;
+
+      // If item already exists and a new cabinet number was chosen, update its cabinet location
+      if (cabinet > 0 && existing.cabinet !== cabinet) {
+        existing.cabinet = cabinet;
+        saveListState();
+        renderAlphaList();
+        return "updated";
+      }
+      return "exists";
     }
 
     function recordPrintedLabel(l1, l2) {
       if (!logEnabled) return;
-      addLabelEntry(l1, l2);
+      addLabelEntry(l1, l2, activeCabinet);
     }
 
     function handleManualAdd() {
       const raw = (manualAddInput.value || "").trim();
       if (!raw) return;
       const formatted = allCaps ? raw.toUpperCase() : raw;
-      const added = addLabelEntry(formatted, "");
+      const res = addLabelEntry(formatted, "", activeCabinet);
       manualAddInput.value = "";
-      if (added) {
-        setStatus(`Added "${formatted}" to A–Z list`, "ok");
+      const cabSuffix = activeCabinet > 0 ? ` (Cab #${activeCabinet})` : "";
+      if (res === "added") {
+        setStatus(`Added "${formatted}"${cabSuffix} to A–Z list`, "ok");
+      } else if (res === "updated") {
+        setStatus(`Updated "${formatted}" to Cab #${activeCabinet}`, "ok");
       } else {
         setStatus(`"${formatted}" is already in the A–Z list`);
       }
@@ -655,26 +783,42 @@
       ctx.fillStyle = forPrint ? "#ffffff" : tapeColor;
       ctx.fillRect(0, 0, LABEL_W, LABEL_H);
 
+      const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+      const hasCab = activeCabinet > 0;
+
+      // Draw crisp small cabinet tag (#1-#10) in upper-left corner when selected
+      if (hasCab) {
+        ctx.fillStyle = "#000000";
+        ctx.font = `800 18px ${family}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(`#${activeCabinet}`, 10, 8);
+      }
+
       const lines = getActiveLines();
       if (lines.length === 0) {
-        previewMeta.textContent = "EMPTY • 0PX";
+        previewMeta.textContent = hasCab ? `CAB #${activeCabinet} • EMPTY` : "EMPTY • 0PX";
         return;
       }
 
-      const padX = 14;
-      const maxW = LABEL_W - padX * 2;
-      const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+      // Reserve left corner clearance when cabinet tag is printed so text never overlaps #1-#10
+      const leftPad = hasCab ? 42 : 14;
+      const rightPad = 14;
+      const maxW = LABEL_W - leftPad - rightPad;
+      const centerX = leftPad + maxW / 2;
 
       ctx.fillStyle = "#000000";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
+      const cabTagMeta = hasCab ? ` • #${activeCabinet}` : "";
+
       if (lines.length === 1) {
         const start = textScale === "max" ? 64 : textScale === "small" ? 30 : 50;
         const size = fitFontSize(lines[0], maxW, start, 14);
         ctx.font = `800 ${size}px ${family}`;
-        ctx.fillText(lines[0], LABEL_W / 2, LABEL_H / 2 + 1, maxW);
-        if (!forPrint) previewMeta.textContent = `1-LINE • ${size}PX`;
+        ctx.fillText(lines[0], centerX, LABEL_H / 2 + 1, maxW);
+        if (!forPrint) previewMeta.textContent = `1-LINE • ${size}PX${cabTagMeta}`;
       } else {
         const s1Start = textScale === "max" ? 42 : textScale === "small" ? 24 : 34;
         const s2Start = textScale === "max" ? 26 : textScale === "small" ? 16 : 21;
@@ -682,12 +826,12 @@
         const s2 = fitFontSize(lines[1], maxW, s2Start, 12);
 
         ctx.font = `800 ${s1}px ${family}`;
-        ctx.fillText(lines[0], LABEL_W / 2, LABEL_H * 0.36, maxW);
+        ctx.fillText(lines[0], centerX, LABEL_H * 0.36, maxW);
 
         ctx.font = `700 ${s2}px ${family}`;
-        ctx.fillText(lines[1], LABEL_W / 2, LABEL_H * 0.72, maxW);
+        ctx.fillText(lines[1], centerX, LABEL_H * 0.72, maxW);
 
-        if (!forPrint) previewMeta.textContent = `2-LINE • ${s1}/${s2}PX`;
+        if (!forPrint) previewMeta.textContent = `2-LINE • ${s1}/${s2}PX${cabTagMeta}`;
       }
     }
 
@@ -839,6 +983,15 @@
       }
     }
 
+    cabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCabinet = parseInt(btn.dataset.cab, 10) || 0;
+        updateCabinetUI();
+        saveListState();
+        renderLabel();
+      });
+    });
+
     toggleLogBtn.addEventListener("click", () => {
       logEnabled = !logEnabled;
       saveListState();
@@ -919,6 +1072,7 @@
     connectBtn.addEventListener("click", connectPrinter);
     printBtn.addEventListener("click", printLabel);
 
+    updateCabinetUI();
     renderLabel();
     renderAlphaList();
   </script>
