@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>LabelMaker — 12×40mm Strip Printer</title>
+  <title>LabelMaker — 12×40mm Plain Strip Printer</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --subcard: #131c2e;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -42,30 +43,49 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 2px;
+      padding: 2px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
     }
     .brand h1 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
     .brand p {
       margin: 2px 0 0;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
     }
     .bt-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
+      gap: 7px;
+      padding: 8px 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       font-size: 0.82rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
     .bt-dot {
@@ -81,138 +101,195 @@
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .preview-wrap {
-      background: #090d16;
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .preview-box {
+      background: #0b1120;
       border: 1px dashed var(--border);
-      border-radius: 10px;
-      padding: 14px 10px;
+      border-radius: 12px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 12px;
     }
     canvas#previewCanvas {
-      background: #ffffff;
-      border-radius: 6px;
       width: 100%;
       max-width: 340px;
       height: auto;
+      border-radius: 8px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     }
-    .preview-meta {
-      font-size: 0.74rem;
-      color: var(--muted);
-    }
-    label.field-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      resize: vertical;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 1.05rem;
-      font-family: inherit;
-      outline: none;
-    }
-    textarea:focus {
-      border-color: var(--accent);
-    }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    select, input[type="range"] {
-      width: 100%;
-    }
-    select {
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-    .toggle-row {
+    .pill-row {
       display: flex;
       gap: 8px;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
     }
-    .chip-btn {
-      flex: 1;
-      padding: 9px 10px;
-      border-radius: 10px;
+    .pill-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: var(--card);
       color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .chip-btn.active {
+    .pill-btn.active {
       background: rgba(59, 130, 246, 0.18);
       border-color: var(--accent);
       color: var(--text);
     }
-    .actions {
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .clear-link {
+      color: #60a5fa;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .bottom-grid {
       display: grid;
-      grid-template-columns: 1fr 2fr;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .btn {
-      padding: 13px 14px;
+    .sub-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
       border-radius: 12px;
-      border: none;
-      font-size: 0.95rem;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sub-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .seg-row {
+      display: flex;
+      gap: 4px;
+    }
+    .seg-btn {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-secondary {
-      background: #334155;
+    .seg-btn.active {
+      background: var(--card);
+      border-color: var(--border);
       color: var(--text);
     }
-    .btn-primary {
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px;
+    }
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-val {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .print-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
       background: var(--accent);
       color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
     }
-    .btn-primary:active {
+    .print-btn:active {
       background: var(--accent-hover);
     }
     .status {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       text-align: center;
-      min-height: 1.2em;
-    }
-    .status.err {
-      color: var(--danger);
+      min-height: 1.1em;
     }
     .status.ok {
       color: var(--success);
+    }
+    .status.err {
+      color: var(--danger);
     }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <div class="brand">
-        <h1>LabelMaker</h1>
-        <p>12×40mm Plain Strip Printer</p>
+      <div class="brand-left">
+        <div class="logo-badge">LM</div>
+        <div class="brand">
+          <h1>LabelMaker</h1>
+          <p>12×40mm Plain Strip Printer</p>
+        </div>
       </div>
       <button id="connectBtn" class="bt-pill" type="button">
         <span id="btDot" class="bt-dot"></span>
@@ -221,78 +298,92 @@
     </header>
 
     <div class="card">
-      <div class="preview-wrap">
+      <div class="preview-header">
+        <span>LIVE TAPE PREVIEW (12×40MM)</span>
+        <span id="previewMeta">1-LINE • 42PX</span>
+      </div>
+
+      <div class="preview-box">
         <canvas id="previewCanvas" width="320" height="96"></canvas>
-        <div class="preview-meta">12×40mm Die-Cut Gap Label • 203 DPI</div>
-      </div>
-
-      <div>
-        <label class="field-label" for="labelText">
-          <span>Label Text (1 or 2 lines)</span>
-          <span id="clearBtn" style="color:#60a5fa;cursor:pointer;">Clear</span>
-        </label>
-        <textarea id="labelText" placeholder="Type label text...&#10;Second line optional">CAMPING GEAR</textarea>
-      </div>
-
-      <div class="row">
-        <div>
-          <label class="field-label" for="fontSize">
-            <span>Text Size</span>
-            <span id="fontSizeVal">Auto</span>
-          </label>
-          <input id="fontSize" type="range" min="0" max="64" value="0" />
-        </div>
-        <div>
-          <label class="field-label" for="copies">
-            <span>Copies</span>
-            <span id="copiesVal">1</span>
-          </label>
-          <input id="copies" type="range" min="1" max="10" value="1" />
+        <div class="pill-row">
+          <button id="whiteTapeBtn" class="pill-btn active" type="button">White Tape</button>
+          <button id="yellowTapeBtn" class="pill-btn" type="button">Yellow Tape</button>
+          <button id="capsBtn" class="pill-btn active" type="button">ALL CAPS: ON</button>
         </div>
       </div>
-
-      <div class="toggle-row">
-        <button id="boldBtn" class="chip-btn active" type="button">Bold</button>
-        <button id="borderBtn" class="chip-btn" type="button">Border</button>
-        <button id="alignBtn" class="chip-btn active" type="button">Center</button>
-      </div>
-
-      <div class="actions">
-        <button id="savePngBtn" class="btn btn-secondary" type="button">Save PNG</button>
-        <button id="printBtn" class="btn btn-primary" type="button">Print to D30N</button>
-      </div>
-
-      <div id="statusMsg" class="status">Ready • Open in Bluefy for Bluetooth printing</div>
     </div>
+
+    <div class="card">
+      <div class="field-group">
+        <div class="field-label">
+          <span>Line 1 (Main Header)</span>
+          <span id="clearBtn" class="clear-link">Clear All</span>
+        </div>
+        <input id="line1Input" type="text" placeholder="e.g. DRAWER 4 or SCREWS" autocomplete="off" />
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">
+          <span>Line 2 (Optional Detail)</span>
+        </div>
+        <input id="line2Input" type="text" placeholder="Optional second line" autocomplete="off" />
+      </div>
+
+      <div class="bottom-grid">
+        <div class="sub-box">
+          <div class="sub-title">TEXT SCALE</div>
+          <div class="seg-row">
+            <button class="seg-btn active" data-scale="auto" type="button">Auto</button>
+            <button class="seg-btn" data-scale="max" type="button">Max</button>
+            <button class="seg-btn" data-scale="small" type="button">Small</button>
+          </div>
+        </div>
+
+        <div class="sub-box">
+          <div class="sub-title">COPIES TO PRINT</div>
+          <div class="stepper">
+            <button id="minusCopyBtn" class="step-btn" type="button">−</button>
+            <span id="copiesVal" class="step-val">1x</span>
+            <button id="plusCopyBtn" class="step-btn" type="button">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button id="printBtn" class="print-btn" type="button">Print to D30N</button>
+    <div id="statusMsg" class="status">Ready • Tap Connect D30N or Print in Bluefy</div>
   </div>
 
   <script>
-    // Phomemo D30 / D30N 12x40mm (96px x 320px preview, 288 rows feed so gap sensor stops without blank feed)
+    // Phomemo D30 / D30N 12x40mm (96px x 320px at 203 DPI)
+    // Feed height set to 288 rows with NO trailing 0x0C form-feed so D30N stops on 1 label
     const LABEL_W = 320;
     const LABEL_H = 96;
     const PRINT_FEED_ROWS = 288;
 
     const canvas = document.getElementById("previewCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const labelText = document.getElementById("labelText");
-    const fontSizeInput = document.getElementById("fontSize");
-    const fontSizeVal = document.getElementById("fontSizeVal");
-    const copiesInput = document.getElementById("copies");
+    const previewMeta = document.getElementById("previewMeta");
+    const whiteTapeBtn = document.getElementById("whiteTapeBtn");
+    const yellowTapeBtn = document.getElementById("yellowTapeBtn");
+    const capsBtn = document.getElementById("capsBtn");
+    const line1Input = document.getElementById("line1Input");
+    const line2Input = document.getElementById("line2Input");
+    const clearBtn = document.getElementById("clearBtn");
+    const scaleBtns = document.querySelectorAll(".seg-btn");
+    const minusCopyBtn = document.getElementById("minusCopyBtn");
+    const plusCopyBtn = document.getElementById("plusCopyBtn");
     const copiesVal = document.getElementById("copiesVal");
-    const boldBtn = document.getElementById("boldBtn");
-    const borderBtn = document.getElementById("borderBtn");
-    const alignBtn = document.getElementById("alignBtn");
     const connectBtn = document.getElementById("connectBtn");
     const btDot = document.getElementById("btDot");
     const btLabel = document.getElementById("btLabel");
     const printBtn = document.getElementById("printBtn");
-    const savePngBtn = document.getElementById("savePngBtn");
-    const clearBtn = document.getElementById("clearBtn");
     const statusMsg = document.getElementById("statusMsg");
 
-    let isBold = true;
-    let hasBorder = false;
-    let alignMode = "center"; // center | left
+    let tapeColor = "#ffffff";
+    let allCaps = true;
+    let textScale = "auto"; // auto | max | small
+    let copies = 1;
     let bleDevice = null;
     let writeChar = null;
 
@@ -301,62 +392,74 @@
       statusMsg.className = "status " + type;
     }
 
-    function renderLabel() {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, LABEL_W, LABEL_H);
-
-      if (hasBorder) {
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(4, 4, LABEL_W - 8, LABEL_H - 8);
-      }
-
-      const raw = labelText.value || "";
-      const lines = raw.split("\n").map(s => s.trim()).filter((_, idx, arr) => arr.length === 1 || idx < 3);
-      if (lines.length === 0) return;
-
-      const padX = hasBorder ? 14 : 10;
-      const padY = hasBorder ? 10 : 6;
-      const maxW = LABEL_W - padX * 2;
-      const maxH = LABEL_H - padY * 2;
-
-      let size = parseInt(fontSizeInput.value, 10);
-      fontSizeVal.textContent = size === 0 ? "Auto" : size + "px";
-
-      const weight = isBold ? "700" : "500";
-      const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
-
-      if (size === 0) {
-        size = lines.length === 1 ? 58 : 34;
-        while (size > 12) {
-          ctx.font = `${weight} ${size}px ${family}`;
-          const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
-          const totalH = lines.length * (size * 1.12);
-          if (widest <= maxW && totalH <= maxH) break;
-          size -= 2;
-        }
-      }
-
-      ctx.font = `${weight} ${size}px ${family}`;
-      ctx.fillStyle = "#000000";
-      ctx.textBaseline = "middle";
-      ctx.textAlign = alignMode;
-
-      const lineHeight = size * 1.14;
-      const blockH = lines.length * lineHeight;
-      let startY = (LABEL_H - blockH) / 2 + lineHeight / 2;
-      const x = alignMode === "center" ? LABEL_W / 2 : padX;
-
-      lines.forEach((line, i) => {
-        ctx.fillText(line, x, startY + i * lineHeight, maxW);
-      });
+    function getActiveLines() {
+      const format = (s) => {
+        const trimmed = (s || "").trim();
+        return allCaps ? trimmed.toUpperCase() : trimmed;
+      };
+      const l1 = format(line1Input.value);
+      const l2 = format(line2Input.value);
+      return [l1, l2].filter(Boolean);
     }
 
-    // Rotate 320x96 landscape canvas into 96x288 vertical print head raster (12 bytes per row, no extra blank label feed)
+    function fitFontSize(text, maxW, startSize, minSize) {
+      const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+      let size = startSize;
+      while (size > minSize) {
+        ctx.font = `800 ${size}px ${family}`;
+        if (ctx.measureText(text).width <= maxW) break;
+        size -= 2;
+      }
+      return size;
+    }
+
+    function renderLabel(forPrint = false) {
+      ctx.fillStyle = forPrint ? "#ffffff" : tapeColor;
+      ctx.fillRect(0, 0, LABEL_W, LABEL_H);
+
+      const lines = getActiveLines();
+      if (lines.length === 0) {
+        previewMeta.textContent = "EMPTY • 0PX";
+        return;
+      }
+
+      const padX = 14;
+      const maxW = LABEL_W - padX * 2;
+      const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (lines.length === 1) {
+        const start = textScale === "max" ? 64 : textScale === "small" ? 30 : 50;
+        const size = fitFontSize(lines[0], maxW, start, 14);
+        ctx.font = `800 ${size}px ${family}`;
+        ctx.fillText(lines[0], LABEL_W / 2, LABEL_H / 2 + 1, maxW);
+        if (!forPrint) previewMeta.textContent = `1-LINE • ${size}PX`;
+      } else {
+        const s1Start = textScale === "max" ? 42 : textScale === "small" ? 24 : 34;
+        const s2Start = textScale === "max" ? 26 : textScale === "small" ? 16 : 21;
+        const s1 = fitFontSize(lines[0], maxW, s1Start, 14);
+        const s2 = fitFontSize(lines[1], maxW, s2Start, 12);
+
+        ctx.font = `800 ${s1}px ${family}`;
+        ctx.fillText(lines[0], LABEL_W / 2, LABEL_H * 0.36, maxW);
+
+        ctx.font = `700 ${s2}px ${family}`;
+        ctx.fillText(lines[1], LABEL_W / 2, LABEL_H * 0.72, maxW);
+
+        if (!forPrint) previewMeta.textContent = `2-LINE • ${s1}/${s2}PX`;
+      }
+    }
+
+    // Build 96x288 vertical print-head raster (12 bytes/row) without extra blank label feed
     function buildPhomemoRaster() {
+      renderLabel(true); // Render pure black on white for crisp thermal threshold
+
       const rot = document.createElement("canvas");
       rot.width = LABEL_H;          // 96 px print head width (12 bytes)
-      rot.height = PRINT_FEED_ROWS; // 288 px feed length so D30N halts on the first die-cut gap
+      rot.height = PRINT_FEED_ROWS; // 288 px feed length so D30N stops at the first die-cut gap
       const rctx = rot.getContext("2d");
 
       rctx.fillStyle = "#ffffff";
@@ -386,6 +489,8 @@
           raster[y * bytesPerRow + bx] = byte;
         }
       }
+
+      renderLabel(false); // Restore selected preview tape color
       return { raster, bytesPerRow, rows };
     }
 
@@ -398,13 +503,13 @@
         } else {
           await characteristic.writeValue(slice);
         }
-        await new Promise(r => setTimeout(r, 12));
+        await new Promise((r) => setTimeout(r, 12));
       }
     }
 
     async function connectPrinter() {
       if (!navigator.bluetooth) {
-        setStatus("Web Bluetooth unavailable — open in Bluefy on iOS.", "err");
+        setStatus("Web Bluetooth unavailable — open this page in Bluefy on iOS.", "err");
         return false;
       }
       try {
@@ -444,7 +549,7 @@
         }
 
         btDot.classList.add("connected");
-        btLabel.textContent = bleDevice.name || "D30N Connected";
+        btLabel.textContent = bleDevice.name || "D30N";
         setStatus("Connected to " + (bleDevice.name || "D30N"), "ok");
         return true;
       } catch (err) {
@@ -454,12 +559,99 @@
     }
 
     async function printLabel() {
+      if (getActiveLines().length === 0) {
+        setStatus("Enter text on Line 1 or Line 2 first.", "err");
+        return;
+      }
+
       if (!writeChar) {
         const ok = await connectPrinter();
         if (!ok) return;
       }
 
-      const copies = parseInt(copiesInput.value, 10) || 1;
       const { raster, bytesPerRow, rows } = buildPhomemoRaster();
 
-      // Phomemo D30/D30N ESC
+      // Phomemo D30/D30N raster packet WITHOUT trailing 0x0C blank-label advance
+      const header = new Uint8Array([
+        0x1b, 0x40,                                     // Initialize printer
+        0x1d, 0x76, 0x30, 0x00,                         // GS v 0 raster mode
+        bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff,  // Width in bytes (12)
+        rows & 0xff, (rows >> 8) & 0xff                 // Height in dots (288)
+      ]);
+
+      const packet = new Uint8Array(header.length + raster.length);
+      packet.set(header, 0);
+      packet.set(raster, header.length);
+
+      try {
+        for (let c = 1; c <= copies; c++) {
+          setStatus(`Printing ${c} of ${copies}...`);
+          await writeChunks(writeChar, packet);
+          if (c < copies) await new Promise((r) => setTimeout(r, 450));
+        }
+        setStatus(`Printed ${copies} label${copies > 1 ? "s" : ""}!`, "ok");
+      } catch (err) {
+        setStatus("Print error: " + err.message, "err");
+      }
+    }
+
+    whiteTapeBtn.addEventListener("click", () => {
+      tapeColor = "#ffffff";
+      whiteTapeBtn.classList.add("active");
+      yellowTapeBtn.classList.remove("active");
+      renderLabel();
+    });
+
+    yellowTapeBtn.addEventListener("click", () => {
+      tapeColor = "#eab308";
+      yellowTapeBtn.classList.add("active");
+      whiteTapeBtn.classList.remove("active");
+      renderLabel();
+    });
+
+    capsBtn.addEventListener("click", () => {
+      allCaps = !allCaps;
+      capsBtn.classList.toggle("active", allCaps);
+      capsBtn.textContent = allCaps ? "ALL CAPS: ON" : "ALL CAPS: OFF";
+      renderLabel();
+    });
+
+    scaleBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        scaleBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        textScale = btn.dataset.scale;
+        renderLabel();
+      });
+    });
+
+    minusCopyBtn.addEventListener("click", () => {
+      if (copies > 1) {
+        copies--;
+        copiesVal.textContent = `${copies}x`;
+      }
+    });
+
+    plusCopyBtn.addEventListener("click", () => {
+      if (copies < 20) {
+        copies++;
+        copiesVal.textContent = `${copies}x`;
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      line1Input.value = "";
+      line2Input.value = "";
+      renderLabel();
+      line1Input.focus();
+    });
+
+    line1Input.addEventListener("input", () => renderLabel());
+    line2Input.addEventListener("input", () => renderLabel());
+    connectBtn.addEventListener("click", connectPrinter);
+    printBtn.addEventListener("click", printLabel);
+
+    renderLabel();
+  </script>
+</body>
+</html>
