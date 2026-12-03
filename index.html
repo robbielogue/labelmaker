@@ -155,6 +155,11 @@
       border-color: var(--accent);
       color: var(--text);
     }
+    .pill-btn.green-active {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--success);
+      color: var(--text);
+    }
     .field-group {
       display: flex;
       flex-direction: column;
@@ -279,6 +284,103 @@
     .status.err {
       color: var(--danger);
     }
+    /* Optional Alphabetical List Card */
+    .log-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .reset-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .reset-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .manual-add-row {
+      display: flex;
+      gap: 8px;
+    }
+    .manual-add-row input[type="text"] {
+      padding: 9px 11px;
+      font-size: 0.9rem;
+    }
+    .add-item-btn {
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: rgba(59, 130, 246, 0.2);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .alpha-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .alpha-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 600;
+      gap: 8px;
+    }
+    .alpha-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+    .alpha-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 20px;
+    }
+    .alpha-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .del-item-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+    .empty-log {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 10px 4px;
+    }
   </style>
 </head>
 <body>
@@ -300,7 +402,7 @@
     <div class="card">
       <div class="preview-header">
         <span>LIVE TAPE PREVIEW (12×40MM)</span>
-        <span id="previewMeta">1-LINE • 42PX</span>
+        <span id="previewMeta">EMPTY • 0PX</span>
       </div>
 
       <div class="preview-box">
@@ -352,6 +454,29 @@
 
     <button id="printBtn" class="print-btn" type="button">Print to D30N</button>
     <div id="statusMsg" class="status">Ready • Tap Connect D30N or Print in Bluefy</div>
+
+    <!-- Optional Alphabetical Organizer List -->
+    <div class="card">
+      <div class="preview-header">
+        <span>A–Z ORGANIZER LIST</span>
+        <span id="logCount">0 SAVED</span>
+      </div>
+
+      <div class="log-controls">
+        <button id="toggleLogBtn" class="pill-btn green-active" type="button">Save &amp; Sort: ON</button>
+        <button id="resetLogBtn" class="reset-btn" type="button">End / Restart List</button>
+      </div>
+
+      <div class="manual-add-row">
+        <input id="manualAddInput" type="text" placeholder="Add already-printed label..." autocomplete="off" />
+        <button id="manualAddBtn" class="add-item-btn" type="button">+ Add</button>
+      </div>
+
+      <ul id="alphaList" class="alpha-list"></ul>
+      <div id="emptyLogMsg" class="empty-log">
+        Printed labels will appear here in A–Z order while Save &amp; Sort is ON.
+      </div>
+    </div>
   </div>
 
   <script>
@@ -360,6 +485,9 @@
     const LABEL_W = 320;
     const LABEL_H = 96;
     const PRINT_FEED_ROWS = 288;
+
+    const STORAGE_LIST_KEY = "labelmaker_az_list_v1";
+    const STORAGE_ENABLED_KEY = "labelmaker_az_enabled_v1";
 
     const canvas = document.getElementById("previewCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -380,12 +508,122 @@
     const printBtn = document.getElementById("printBtn");
     const statusMsg = document.getElementById("statusMsg");
 
+    const toggleLogBtn = document.getElementById("toggleLogBtn");
+    const resetLogBtn = document.getElementById("resetLogBtn");
+    const manualAddInput = document.getElementById("manualAddInput");
+    const manualAddBtn = document.getElementById("manualAddBtn");
+    const alphaList = document.getElementById("alphaList");
+    const logCount = document.getElementById("logCount");
+    const emptyLogMsg = document.getElementById("emptyLogMsg");
+
     let tapeColor = "#ffffff";
     let allCaps = true;
-    let textScale = "auto"; // auto | max | small
+    let textScale = "auto";
     let copies = 1;
     let bleDevice = null;
     let writeChar = null;
+
+    // Load saved list & toggle state
+    let logEnabled = localStorage.getItem(STORAGE_ENABLED_KEY) !== "false";
+    let savedLabels = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_LIST_KEY) || "[]");
+      if (Array.isArray(raw)) savedLabels = raw;
+    } catch (_) {
+      savedLabels = [];
+    }
+
+    function saveListState() {
+      localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(savedLabels));
+      localStorage.setItem(STORAGE_ENABLED_KEY, String(logEnabled));
+    }
+
+    function renderAlphaList() {
+      toggleLogBtn.textContent = logEnabled ? "Save & Sort: ON" : "Save & Sort: OFF";
+      toggleLogBtn.classList.toggle("green-active", logEnabled);
+
+      const sorted = [...savedLabels].sort((a, b) =>
+        a.display.localeCompare(b.display, undefined, { numeric: true, sensitivity: "base" })
+      );
+
+      logCount.textContent = `${sorted.length} SAVED`;
+      resetLogBtn.disabled = sorted.length === 0;
+      alphaList.innerHTML = "";
+
+      if (sorted.length === 0) {
+        emptyLogMsg.style.display = "block";
+        emptyLogMsg.textContent = logEnabled
+          ? "Printed or manually added labels appear here in A–Z order."
+          : "Save & Sort is OFF. Turn it ON to auto-save printed labels (or use + Add above).";
+        return;
+      }
+
+      emptyLogMsg.style.display = "none";
+
+      sorted.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "alpha-item";
+
+        const left = document.createElement("div");
+        left.className = "alpha-left";
+        left.title = "Tap to load back into label editor";
+        left.innerHTML = `<span class="alpha-num">${idx + 1}.</span><span class="alpha-text"></span>`;
+        left.querySelector(".alpha-text").textContent = item.display;
+        left.addEventListener("click", () => {
+          line1Input.value = item.l1 || "";
+          line2Input.value = item.l2 || "";
+          renderLabel();
+          setStatus(`Loaded "${item.display}" into editor`);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-item-btn";
+        delBtn.type = "button";
+        delBtn.textContent = "×";
+        delBtn.title = "Remove item";
+        delBtn.addEventListener("click", () => {
+          savedLabels = savedLabels.filter((x) => x.display.toLowerCase() !== item.display.toLowerCase());
+          saveListState();
+          renderAlphaList();
+        });
+
+        li.appendChild(left);
+        li.appendChild(delBtn);
+        alphaList.appendChild(li);
+      });
+    }
+
+    function addLabelEntry(l1, l2) {
+      const display = [l1, l2].filter(Boolean).join(" — ");
+      if (!display) return false;
+
+      const exists = savedLabels.some((x) => x.display.toLowerCase() === display.toLowerCase());
+      if (!exists) {
+        savedLabels.push({ display, l1, l2 });
+        saveListState();
+        renderAlphaList();
+        return true;
+      }
+      return false;
+    }
+
+    function recordPrintedLabel(l1, l2) {
+      if (!logEnabled) return;
+      addLabelEntry(l1, l2);
+    }
+
+    function handleManualAdd() {
+      const raw = (manualAddInput.value || "").trim();
+      if (!raw) return;
+      const formatted = allCaps ? raw.toUpperCase() : raw;
+      const added = addLabelEntry(formatted, "");
+      manualAddInput.value = "";
+      if (added) {
+        setStatus(`Added "${formatted}" to A–Z list`, "ok");
+      } else {
+        setStatus(`"${formatted}" is already in the A–Z list`);
+      }
+    }
 
     function setStatus(msg, type = "") {
       statusMsg.textContent = msg;
@@ -453,13 +691,12 @@
       }
     }
 
-    // Build 96x288 vertical print-head raster (12 bytes/row) without extra blank label feed
     function buildPhomemoRaster() {
-      renderLabel(true); // Render pure black on white for crisp thermal threshold
+      renderLabel(true);
 
       const rot = document.createElement("canvas");
-      rot.width = LABEL_H;          // 96 px print head width (12 bytes)
-      rot.height = PRINT_FEED_ROWS; // 288 px feed length so D30N stops at the first die-cut gap
+      rot.width = LABEL_H;
+      rot.height = PRINT_FEED_ROWS;
       const rctx = rot.getContext("2d");
 
       rctx.fillStyle = "#ffffff";
@@ -471,8 +708,8 @@
       rctx.restore();
 
       const img = rctx.getImageData(0, 0, rot.width, rot.height).data;
-      const bytesPerRow = rot.width / 8; // 12 bytes
-      const rows = rot.height;           // 288 rows
+      const bytesPerRow = rot.width / 8;
+      const rows = rot.height;
       const raster = new Uint8Array(bytesPerRow * rows);
 
       for (let y = 0; y < rows; y++) {
@@ -490,7 +727,7 @@
         }
       }
 
-      renderLabel(false); // Restore selected preview tape color
+      renderLabel(false);
       return { raster, bytesPerRow, rows };
     }
 
@@ -559,7 +796,8 @@
     }
 
     async function printLabel() {
-      if (getActiveLines().length === 0) {
+      const activeLines = getActiveLines();
+      if (activeLines.length === 0) {
         setStatus("Enter text on Line 1 or Line 2 first.", "err");
         return;
       }
@@ -571,12 +809,11 @@
 
       const { raster, bytesPerRow, rows } = buildPhomemoRaster();
 
-      // Phomemo D30/D30N raster packet WITHOUT trailing 0x0C blank-label advance
       const header = new Uint8Array([
-        0x1b, 0x40,                                     // Initialize printer
-        0x1d, 0x76, 0x30, 0x00,                         // GS v 0 raster mode
-        bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff,  // Width in bytes (12)
-        rows & 0xff, (rows >> 8) & 0xff                 // Height in dots (288)
+        0x1b, 0x40,
+        0x1d, 0x76, 0x30, 0x00,
+        bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff,
+        rows & 0xff, (rows >> 8) & 0xff
       ]);
 
       const packet = new Uint8Array(header.length + raster.length);
@@ -589,11 +826,42 @@
           await writeChunks(writeChar, packet);
           if (c < copies) await new Promise((r) => setTimeout(r, 450));
         }
+
+        const format = (s) => {
+          const t = (s || "").trim();
+          return allCaps ? t.toUpperCase() : t;
+        };
+        recordPrintedLabel(format(line1Input.value), format(line2Input.value));
+
         setStatus(`Printed ${copies} label${copies > 1 ? "s" : ""}!`, "ok");
       } catch (err) {
         setStatus("Print error: " + err.message, "err");
       }
     }
+
+    toggleLogBtn.addEventListener("click", () => {
+      logEnabled = !logEnabled;
+      saveListState();
+      renderAlphaList();
+    });
+
+    resetLogBtn.addEventListener("click", () => {
+      if (savedLabels.length === 0) return;
+      if (confirm("Clear all saved labels and restart the A–Z list?")) {
+        savedLabels = [];
+        saveListState();
+        renderAlphaList();
+        setStatus("A–Z list cleared and restarted.");
+      }
+    });
+
+    manualAddBtn.addEventListener("click", handleManualAdd);
+    manualAddInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleManualAdd();
+      }
+    });
 
     whiteTapeBtn.addEventListener("click", () => {
       tapeColor = "#ffffff";
@@ -652,6 +920,7 @@
     printBtn.addEventListener("click", printLabel);
 
     renderLabel();
+    renderAlphaList();
   </script>
 </body>
 </html>
