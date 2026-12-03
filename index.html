@@ -1,4 +1,4 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -284,7 +284,7 @@
     .status.err {
       color: var(--danger);
     }
-    /* Cabinet Selector & Alphabetical List Card */
+    /* Optional Cabinet Selector & Alphabetical List Card */
     .cab-box {
       background: #0f172a;
       border: 1px solid var(--border);
@@ -511,16 +511,16 @@
     <button id="printBtn" class="print-btn" type="button">Print to D30N</button>
     <div id="statusMsg" class="status">Ready • Tap Connect D30N or Print in Bluefy</div>
 
-    <!-- Cabinet Selector & Alphabetical Organizer List -->
+    <!-- Optional Cabinet Tag & Alphabetical Organizer List -->
     <div class="card">
       <div class="preview-header">
-        <span>CABINET &amp; A–Z ORGANIZER</span>
+        <span>OPTIONAL CABINET TAG &amp; A–Z LIST</span>
         <span id="logCount">0 SAVED</span>
       </div>
 
       <div class="cab-box">
         <div class="cab-header">
-          <span>DRAWER CABINET (PRINTS IN TOP-LEFT)</span>
+          <span>OPTIONAL CABINET (NOT PRINTED ON TAPE)</span>
           <span id="cabActiveLabel">NONE</span>
         </div>
         <div id="cabGrid" class="cab-grid">
@@ -603,7 +603,7 @@
     let bleDevice = null;
     let writeChar = null;
 
-    // Load saved cabinet, toggle, and list state
+    // Load optional cabinet selection, toggle, and list state
     let activeCabinet = parseInt(localStorage.getItem(STORAGE_CAB_KEY) || "0", 10) || 0;
     let logEnabled = localStorage.getItem(STORAGE_ENABLED_KEY) !== "false";
     let savedLabels = [];
@@ -682,7 +682,7 @@
         cabBadge.type = "button";
         cabBadge.className = "cab-badge" + (item.cabinet > 0 ? " has-cab" : "");
         cabBadge.textContent = item.cabinet > 0 ? `#${item.cabinet}` : "No Cab";
-        cabBadge.title = "Tap to change cabinet number";
+        cabBadge.title = "Tap to change optional cabinet number";
         cabBadge.addEventListener("click", () => {
           const target = savedLabels.find((x) => x.display.toLowerCase() === item.display.toLowerCase());
           if (target) {
@@ -722,7 +722,7 @@
         return "added";
       }
 
-      // If item already exists and a new cabinet number was chosen, update its cabinet location
+      // Update cabinet tag only when a specific cabinet number is selected
       if (cabinet > 0 && existing.cabinet !== cabinet) {
         existing.cabinet = cabinet;
         saveListState();
@@ -784,41 +784,26 @@
       ctx.fillRect(0, 0, LABEL_W, LABEL_H);
 
       const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
-      const hasCab = activeCabinet > 0;
-
-      // Draw crisp small cabinet tag (#1-#10) in upper-left corner when selected
-      if (hasCab) {
-        ctx.fillStyle = "#000000";
-        ctx.font = `800 18px ${family}`;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillText(`#${activeCabinet}`, 10, 8);
-      }
-
       const lines = getActiveLines();
       if (lines.length === 0) {
-        previewMeta.textContent = hasCab ? `CAB #${activeCabinet} • EMPTY` : "EMPTY • 0PX";
+        previewMeta.textContent = "EMPTY • 0PX";
         return;
       }
 
-      // Reserve left corner clearance when cabinet tag is printed so text never overlaps #1-#10
-      const leftPad = hasCab ? 42 : 14;
-      const rightPad = 14;
-      const maxW = LABEL_W - leftPad - rightPad;
-      const centerX = leftPad + maxW / 2;
+      const pad = 14;
+      const maxW = LABEL_W - pad * 2;
+      const centerX = LABEL_W / 2;
 
       ctx.fillStyle = "#000000";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-
-      const cabTagMeta = hasCab ? ` • #${activeCabinet}` : "";
 
       if (lines.length === 1) {
         const start = textScale === "max" ? 64 : textScale === "small" ? 30 : 50;
         const size = fitFontSize(lines[0], maxW, start, 14);
         ctx.font = `800 ${size}px ${family}`;
         ctx.fillText(lines[0], centerX, LABEL_H / 2 + 1, maxW);
-        if (!forPrint) previewMeta.textContent = `1-LINE • ${size}PX${cabTagMeta}`;
+        if (!forPrint) previewMeta.textContent = `1-LINE • ${size}PX`;
       } else {
         const s1Start = textScale === "max" ? 42 : textScale === "small" ? 24 : 34;
         const s2Start = textScale === "max" ? 26 : textScale === "small" ? 16 : 21;
@@ -831,7 +816,7 @@
         ctx.font = `700 ${s2}px ${family}`;
         ctx.fillText(lines[1], centerX, LABEL_H * 0.72, maxW);
 
-        if (!forPrint) previewMeta.textContent = `2-LINE • ${s1}/${s2}PX${cabTagMeta}`;
+        if (!forPrint) previewMeta.textContent = `2-LINE • ${s1}/${s2}PX`;
       }
     }
 
