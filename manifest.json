@@ -1,0 +1,16 @@
+{
+  "name": "LabelMaker",
+  "short_name": "LabelMaker",
+  "start_url": "/labelmaker/",
+  "scope": "/labelmaker/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/labelmaker/IMG_1017.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
