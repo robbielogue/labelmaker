@@ -710,6 +710,15 @@
         <button id="importJsonBtn" class="db-backup-btn" type="button">Import JSON</button>
         <input id="importJsonInput" type="file" accept=".json,application/json" style="display: none;" />
       </div>
+
+      <div id="jsonDrawer" style="display:none; flex-direction:column; gap:8px; margin-top:4px;">
+        <textarea id="jsonDrawerText" rows="5" spellcheck="false" style="width:100%; padding:9px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#e2e8f0; font-family:monospace; font-size:0.75rem;"></textarea>
+        <div class="db-backup-row" style="border-top:none; padding-top:0;">
+          <button id="copyJsonBtn" class="db-backup-btn" type="button">Copy JSON</button>
+          <button id="shareJsonBtn" class="db-backup-btn" type="button">Share .json</button>
+          <button id="closeJsonBtn" class="db-backup-btn" type="button">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -832,7 +841,29 @@
       return entry;
     }
 
-    function exportBackupJson() {
+    async function shareJsonPayload(jsonText, dateStr) {
+      const fileName = `labelmaker-backup-${dateStr}.json`;
+      try {
+        const file = new File([jsonText], fileName, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: fileName });
+          return true;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return true;
+      }
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: fileName, text: jsonText });
+          return true;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return true;
+      }
+      return false;
+    }
+
+    async function exportBackupJson() {
       const payload = {
         app: "LabelMaker",
         exportedAt: new Date().toISOString(),
@@ -840,21 +871,48 @@
         drawerDatabase: drawerDb
       };
       const jsonText = JSON.stringify(payload, null, 2);
-      const blob = new Blob([jsonText], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
       const dateStr = new Date().toISOString().slice(0, 10);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `labelmaker-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(
-        `Exported ${drawerDb.length} drawer item${drawerDb.length === 1 ? "" : "s"} & ${savedLabels.length} list item${savedLabels.length === 1 ? "" : "s"}!`,
-        "ok"
-      );
+
+      const drawer = document.getElementById("jsonDrawer");
+      const drawerText = document.getElementById("jsonDrawerText");
+      if (drawer && drawerText) {
+        drawerText.value = jsonText;
+        drawer.style.display = "flex";
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(jsonText); } catch (_) {}
+      }
+
+      const shared = await shareJsonPayload(jsonText, dateStr);
+      if (shared) {
+        setStatus(`Ready to save/share ${drawerDb.length} drawer items & ${savedLabels.length} list items!`, "ok");
+        return;
+      }
+
+      setStatus(`Copied ${drawerDb.length} drawer items to clipboard & opened JSON box below!`, "ok");
     }
+
+    document.getElementById("copyJsonBtn")?.addEventListener("click", async () => {
+      const ta = document.getElementById("jsonDrawerText");
+      if (!ta) return;
+      ta.focus();
+      ta.select();
+      try { await navigator.clipboard.writeText(ta.value); } catch (_) { document.execCommand("copy"); }
+      setStatus("Backup JSON copied to clipboard!", "ok");
+    });
+
+    document.getElementById("shareJsonBtn")?.addEventListener("click", async () => {
+      const ta = document.getElementById("jsonDrawerText");
+      if (!ta || !ta.value) return;
+      const dateStr = new Date().toISOString().slice(0, 10);
+      await shareJsonPayload(ta.value, dateStr);
+    });
+
+    document.getElementById("closeJsonBtn")?.addEventListener("click", () => {
+      const drawer = document.getElementById("jsonDrawer");
+      if (drawer) drawer.style.display = "none";
+    });
 
     function handleImportJsonFile(file) {
       if (!file) return;
