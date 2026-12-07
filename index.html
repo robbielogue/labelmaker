@@ -284,7 +284,6 @@
     .status.err {
       color: var(--danger);
     }
-    /* Optional Cabinet Selector & Alphabetical List Card */
     .cab-box {
       background: #0f172a;
       border: 1px solid var(--border);
@@ -328,7 +327,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .save-db-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-db-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
     }
     .reset-btn {
       padding: 7px 12px;
@@ -343,6 +357,11 @@
     .reset-btn:disabled {
       opacity: 0.4;
       cursor: default;
+    }
+    .reset-btn.confirm-armed {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.28);
+      color: #ffffff;
     }
     .manual-add-row {
       display: flex;
@@ -437,6 +456,107 @@
       color: var(--muted);
       padding: 10px 4px;
     }
+    .db-search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .db-search-row input[type="text"] {
+      padding: 9px 11px;
+      font-size: 0.9rem;
+    }
+    .db-clear-btn {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subcard);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .db-filter-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .db-filter-btn {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .db-filter-btn.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .db-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .db-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      gap: 8px;
+    }
+    .db-main {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+    .db-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .db-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .db-backup-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .db-backup-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .db-backup-btn:active {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -511,7 +631,6 @@
     <button id="printBtn" class="print-btn" type="button">Print to D30N</button>
     <div id="statusMsg" class="status">Ready • Tap Connect D30N or Print in Bluefy</div>
 
-    <!-- Optional Cabinet Tag & Alphabetical Organizer List -->
     <div class="card">
       <div class="preview-header">
         <span>OPTIONAL CABINET TAG &amp; A–Z LIST</span>
@@ -540,6 +659,7 @@
 
       <div class="log-controls">
         <button id="toggleLogBtn" class="pill-btn green-active" type="button">Save &amp; Sort: ON</button>
+        <button id="saveDbBtn" class="save-db-btn" type="button">Save List to Database</button>
         <button id="resetLogBtn" class="reset-btn" type="button">End / Restart List</button>
       </div>
 
@@ -553,11 +673,47 @@
         Printed or manually added labels appear here in A–Z order.
       </div>
     </div>
+
+    <div class="card">
+      <div class="preview-header">
+        <span>SEARCHABLE DRAWER DATABASE</span>
+        <span id="dbCount">0 IN DB</span>
+      </div>
+
+      <div class="db-search-row">
+        <input id="dbSearchInput" type="text" placeholder="Search parts or cabinet #..." autocomplete="off" />
+        <button id="dbClearSearchBtn" class="db-clear-btn" type="button">Clear</button>
+      </div>
+
+      <div id="dbFilterRow" class="db-filter-row">
+        <button class="db-filter-btn active" data-filter-cab="all" type="button">All</button>
+        <button class="db-filter-btn" data-filter-cab="1" type="button">#1</button>
+        <button class="db-filter-btn" data-filter-cab="2" type="button">#2</button>
+        <button class="db-filter-btn" data-filter-cab="3" type="button">#3</button>
+        <button class="db-filter-btn" data-filter-cab="4" type="button">#4</button>
+        <button class="db-filter-btn" data-filter-cab="5" type="button">#5</button>
+        <button class="db-filter-btn" data-filter-cab="6" type="button">#6</button>
+        <button class="db-filter-btn" data-filter-cab="7" type="button">#7</button>
+        <button class="db-filter-btn" data-filter-cab="8" type="button">#8</button>
+        <button class="db-filter-btn" data-filter-cab="9" type="button">#9</button>
+        <button class="db-filter-btn" data-filter-cab="10" type="button">#10</button>
+        <button class="db-filter-btn" data-filter-cab="0" type="button">No Cab</button>
+      </div>
+
+      <ul id="dbList" class="db-list"></ul>
+      <div id="emptyDbMsg" class="empty-log">
+        Tap "Save List to Database" above after sorting A–Z and setting cabinet #s before clearing your working list.
+      </div>
+
+      <div class="db-backup-row">
+        <button id="exportJsonBtn" class="db-backup-btn" type="button">Export JSON</button>
+        <button id="importJsonBtn" class="db-backup-btn" type="button">Import JSON</button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" style="display: none;" />
+      </div>
+    </div>
   </div>
 
   <script>
-    // Phomemo D30 / D30N 12x40mm (96px x 320px at 203 DPI)
-    // Feed height set to 288 rows with NO trailing 0x0C form-feed so D30N stops on 1 label
     const LABEL_W = 320;
     const LABEL_H = 96;
     const PRINT_FEED_ROWS = 288;
@@ -566,6 +722,7 @@
     const STORAGE_LIST_KEY = "labelmaker_az_list_v1";
     const STORAGE_ENABLED_KEY = "labelmaker_az_enabled_v1";
     const STORAGE_CAB_KEY = "labelmaker_active_cab_v1";
+    const STORAGE_DB_KEY = "labelmaker_drawer_db_v1";
 
     const canvas = document.getElementById("previewCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -589,6 +746,7 @@
     const cabBtns = document.querySelectorAll(".cab-btn");
     const cabActiveLabel = document.getElementById("cabActiveLabel");
     const toggleLogBtn = document.getElementById("toggleLogBtn");
+    const saveDbBtn = document.getElementById("saveDbBtn");
     const resetLogBtn = document.getElementById("resetLogBtn");
     const manualAddInput = document.getElementById("manualAddInput");
     const manualAddBtn = document.getElementById("manualAddBtn");
@@ -596,14 +754,26 @@
     const logCount = document.getElementById("logCount");
     const emptyLogMsg = document.getElementById("emptyLogMsg");
 
+    const dbSearchInput = document.getElementById("dbSearchInput");
+    const dbClearSearchBtn = document.getElementById("dbClearSearchBtn");
+    const dbFilterBtns = document.querySelectorAll(".db-filter-btn");
+    const dbList = document.getElementById("dbList");
+    const dbCount = document.getElementById("dbCount");
+    const emptyDbMsg = document.getElementById("emptyDbMsg");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const importJsonBtn = document.getElementById("importJsonBtn");
+    const importJsonInput = document.getElementById("importJsonInput");
+
     let tapeColor = "#ffffff";
     let allCaps = true;
     let textScale = "auto";
     let copies = 1;
     let bleDevice = null;
     let writeChar = null;
+    let resetArmed = false;
+    let resetTimer = null;
+    let dbFilterCab = "all";
 
-    // Load optional cabinet selection, toggle, and list state
     let activeCabinet = parseInt(localStorage.getItem(STORAGE_CAB_KEY) || "0", 10) || 0;
     let logEnabled = localStorage.getItem(STORAGE_ENABLED_KEY) !== "false";
     let savedLabels = [];
@@ -621,10 +791,174 @@
       savedLabels = [];
     }
 
+    let drawerDb = [];
+    try {
+      const rawDb = JSON.parse(localStorage.getItem(STORAGE_DB_KEY) || "[]");
+      if (Array.isArray(rawDb)) {
+        drawerDb = rawDb.map((item) => ({
+          display: item.display || "",
+          l1: item.l1 || "",
+          l2: item.l2 || "",
+          cabinet: Number.isFinite(item.cabinet) ? item.cabinet : 0,
+          savedAt: item.savedAt || ""
+        }));
+      }
+    } catch (_) {
+      drawerDb = [];
+    }
+
     function saveListState() {
       localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(savedLabels));
       localStorage.setItem(STORAGE_ENABLED_KEY, String(logEnabled));
       localStorage.setItem(STORAGE_CAB_KEY, String(activeCabinet));
+    }
+
+    function saveDbState() {
+      localStorage.setItem(STORAGE_DB_KEY, JSON.stringify(drawerDb));
+    }
+
+    function normalizeEntry(rawItem, includeTimestamp = false) {
+      if (!rawItem || typeof rawItem !== "object") return null;
+      const l1 = String(rawItem.l1 || rawItem.line1 || "").trim();
+      const l2 = String(rawItem.l2 || rawItem.line2 || "").trim();
+      const display = String(rawItem.display || [l1, l2].filter(Boolean).join(" — ")).trim();
+      if (!display) return null;
+      const cabParsed = parseInt(rawItem.cabinet, 10);
+      const cabinet = Number.isFinite(cabParsed) && cabParsed >= 0 ? cabParsed : 0;
+      const entry = { display, l1, l2, cabinet };
+      if (includeTimestamp) {
+        entry.savedAt = String(rawItem.savedAt || new Date().toLocaleDateString());
+      }
+      return entry;
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        app: "LabelMaker",
+        exportedAt: new Date().toISOString(),
+        azList: savedLabels,
+        drawerDatabase: drawerDb
+      };
+      const jsonText = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonText], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `labelmaker-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(
+        `Exported ${drawerDb.length} drawer item${drawerDb.length === 1 ? "" : "s"} & ${savedLabels.length} list item${savedLabels.length === 1 ? "" : "s"}!`,
+        "ok"
+      );
+    }
+
+    function handleImportJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          let incomingDb = [];
+          let incomingAz = [];
+
+          if (Array.isArray(parsed)) {
+            incomingDb = parsed;
+          } else if (parsed && typeof parsed === "object") {
+            if (Array.isArray(parsed.drawerDatabase)) {
+              incomingDb = parsed.drawerDatabase;
+            } else if (Array.isArray(parsed.database)) {
+              incomingDb = parsed.database;
+            }
+            if (Array.isArray(parsed.azList)) {
+              incomingAz = parsed.azList;
+            } else if (Array.isArray(parsed.labels)) {
+              incomingAz = parsed.labels;
+            }
+          } else {
+            setStatus("Invalid JSON backup format.", "err");
+            return;
+          }
+
+          if (incomingDb.length === 0 && incomingAz.length === 0) {
+            setStatus("JSON file contained no label items to import.", "err");
+            return;
+          }
+
+          let dbAdded = 0;
+          let dbUpdated = 0;
+          incomingDb.forEach((raw) => {
+            const norm = normalizeEntry(raw, true);
+            if (!norm) return;
+            const existing = drawerDb.find((d) => d.display.toLowerCase() === norm.display.toLowerCase());
+            if (!existing) {
+              drawerDb.push(norm);
+              dbAdded++;
+            } else {
+              if (norm.cabinet > 0) existing.cabinet = norm.cabinet;
+              if (norm.l1) existing.l1 = norm.l1;
+              if (norm.l2) existing.l2 = norm.l2;
+              if (norm.savedAt) existing.savedAt = norm.savedAt;
+              dbUpdated++;
+            }
+          });
+
+          let azAdded = 0;
+          let azUpdated = 0;
+          incomingAz.forEach((raw) => {
+            const norm = normalizeEntry(raw, false);
+            if (!norm) return;
+            const existing = savedLabels.find((x) => x.display.toLowerCase() === norm.display.toLowerCase());
+            if (!existing) {
+              savedLabels.push(norm);
+              azAdded++;
+            } else {
+              if (norm.cabinet > 0) existing.cabinet = norm.cabinet;
+              if (norm.l1) existing.l1 = norm.l1;
+              if (norm.l2) existing.l2 = norm.l2;
+              azUpdated++;
+            }
+          });
+
+          drawerDb.sort((a, b) =>
+            a.display.localeCompare(b.display, undefined, { numeric: true, sensitivity: "base" })
+          );
+
+          saveDbState();
+          saveListState();
+          renderDrawerDb();
+          renderAlphaList();
+
+          const totalDb = dbAdded + dbUpdated;
+          const totalAz = azAdded + azUpdated;
+          setStatus(
+            `Imported ${totalDb} drawer item${totalDb === 1 ? "" : "s"} and ${totalAz} list item${totalAz === 1 ? "" : "s"}!`,
+            "ok"
+          );
+        } catch (_) {
+          setStatus("Could not read JSON file — invalid JSON syntax.", "err");
+        } finally {
+          importJsonInput.value = "";
+        }
+      };
+      reader.onerror = () => {
+        importJsonInput.value = "";
+        setStatus("Failed to read selected JSON file.", "err");
+      };
+      reader.readAsText(file);
+    }
+
+    function disarmResetButton() {
+      resetArmed = false;
+      resetLogBtn.classList.remove("confirm-armed");
+      resetLogBtn.textContent = "End / Restart List";
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
     }
 
     function updateCabinetUI() {
@@ -635,16 +969,152 @@
       cabActiveLabel.textContent = activeCabinet > 0 ? `CABINET #${activeCabinet}` : "NONE";
     }
 
+    function getSortedList() {
+      return [...savedLabels].sort((a, b) =>
+        a.display.localeCompare(b.display, undefined, { numeric: true, sensitivity: "base" })
+      );
+    }
+
+    function saveSortedListToDatabase() {
+      const sorted = getSortedList();
+      if (sorted.length === 0) return;
+
+      const stamp = new Date().toLocaleDateString();
+      let addedCount = 0;
+      let updatedCount = 0;
+
+      sorted.forEach((item) => {
+        const existing = drawerDb.find((d) => d.display.toLowerCase() === item.display.toLowerCase());
+        if (!existing) {
+          drawerDb.push({
+            display: item.display,
+            l1: item.l1 || "",
+            l2: item.l2 || "",
+            cabinet: Number.isFinite(item.cabinet) ? item.cabinet : 0,
+            savedAt: stamp
+          });
+          addedCount++;
+        } else {
+          if (Number.isFinite(item.cabinet) && item.cabinet > 0) {
+            existing.cabinet = item.cabinet;
+          }
+          if (item.l1) existing.l1 = item.l1;
+          if (item.l2) existing.l2 = item.l2;
+          existing.savedAt = stamp;
+          updatedCount++;
+        }
+      });
+
+      drawerDb.sort((a, b) =>
+        a.display.localeCompare(b.display, undefined, { numeric: true, sensitivity: "base" })
+      );
+
+      saveDbState();
+      renderDrawerDb();
+      setStatus(
+        `Saved to database (${addedCount} new, ${updatedCount} updated). Safe to End / Restart List.`,
+        "ok"
+      );
+    }
+
+    function renderDrawerDb() {
+      const q = (dbSearchInput.value || "").trim().toLowerCase();
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+      const filtered = drawerDb.filter((item) => {
+        const itemCab = Number.isFinite(item.cabinet) ? item.cabinet : 0;
+        if (dbFilterCab !== "all") {
+          if (String(itemCab) !== String(dbFilterCab)) return false;
+        }
+        if (tokens.length === 0) return true;
+        const haystack = `${item.display} ${item.l1} ${item.l2} cab ${itemCab} cabinet ${itemCab} #${itemCab}`.toLowerCase();
+        return tokens.every((tok) => haystack.includes(tok));
+      });
+
+      dbCount.textContent = `${filtered.length} / ${drawerDb.length} IN DB`;
+      dbList.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyDbMsg.style.display = "block";
+        emptyDbMsg.textContent =
+          drawerDb.length === 0
+            ? 'Tap "Save List to Database" above after sorting A–Z and setting cabinet #s before clearing your working list.'
+            : "No matching drawer labels found.";
+        return;
+      }
+
+      emptyDbMsg.style.display = "none";
+
+      filtered.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "db-item";
+
+        const main = document.createElement("div");
+        main.className = "db-main";
+        main.title = "Tap to load into label editor";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "db-title";
+        titleEl.textContent = item.display;
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "db-meta";
+        const cabText = item.cabinet > 0 ? `Cabinet #${item.cabinet}` : "No Cabinet";
+        metaEl.textContent = item.savedAt ? `${cabText} • Saved ${item.savedAt}` : cabText;
+
+        main.appendChild(titleEl);
+        main.appendChild(metaEl);
+        main.addEventListener("click", () => {
+          line1Input.value = item.l1 || "";
+          line2Input.value = item.l2 || "";
+          if (Number.isFinite(item.cabinet)) {
+            activeCabinet = item.cabinet;
+            updateCabinetUI();
+            saveListState();
+          }
+          renderLabel();
+          setStatus(`Loaded "${item.display}" from database`);
+        });
+
+        const cabBadge = document.createElement("button");
+        cabBadge.type = "button";
+        cabBadge.className = "cab-badge" + (item.cabinet > 0 ? " has-cab" : "");
+        cabBadge.textContent = item.cabinet > 0 ? `#${item.cabinet}` : "No Cab";
+        cabBadge.title = "Tap to change cabinet number in database";
+        cabBadge.addEventListener("click", () => {
+          item.cabinet = ((item.cabinet || 0) + 1) % (MAX_CABINETS + 1);
+          saveDbState();
+          renderDrawerDb();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-item-btn";
+        delBtn.type = "button";
+        delBtn.textContent = "×";
+        delBtn.title = "Remove from database";
+        delBtn.addEventListener("click", () => {
+          drawerDb = drawerDb.filter((x) => x !== item);
+          saveDbState();
+          renderDrawerDb();
+        });
+
+        li.appendChild(main);
+        li.appendChild(cabBadge);
+        li.appendChild(delBtn);
+        dbList.appendChild(li);
+      });
+    }
+
     function renderAlphaList() {
       toggleLogBtn.textContent = logEnabled ? "Save & Sort: ON" : "Save & Sort: OFF";
       toggleLogBtn.classList.toggle("green-active", logEnabled);
 
-      const sorted = [...savedLabels].sort((a, b) =>
-        a.display.localeCompare(b.display, undefined, { numeric: true, sensitivity: "base" })
-      );
+      const sorted = getSortedList();
 
       logCount.textContent = `${sorted.length} SAVED`;
+      saveDbBtn.disabled = sorted.length === 0;
       resetLogBtn.disabled = sorted.length === 0;
+      if (sorted.length === 0) disarmResetButton();
       alphaList.innerHTML = "";
 
       if (sorted.length === 0) {
@@ -722,7 +1192,6 @@
         return "added";
       }
 
-      // Update cabinet tag only when a specific cabinet number is selected
       if (cabinet > 0 && existing.cabinet !== cabinet) {
         existing.cabinet = cabinet;
         saveListState();
@@ -983,14 +1452,41 @@
       renderAlphaList();
     });
 
+    saveDbBtn.addEventListener("click", saveSortedListToDatabase);
+
     resetLogBtn.addEventListener("click", () => {
       if (savedLabels.length === 0) return;
-      if (confirm("Clear all saved labels and restart the A–Z list?")) {
-        savedLabels = [];
-        saveListState();
-        renderAlphaList();
-        setStatus("A–Z list cleared and restarted.");
+      if (!resetArmed) {
+        resetArmed = true;
+        resetLogBtn.classList.add("confirm-armed");
+        resetLogBtn.textContent = "Tap Again to Clear";
+        setStatus("Tap End / Restart List again within 5s to clear working list.");
+        resetTimer = setTimeout(() => {
+          disarmResetButton();
+        }, 5000);
+        return;
       }
+      disarmResetButton();
+      savedLabels = [];
+      saveListState();
+      renderAlphaList();
+      setStatus("A–Z list cleared and restarted.");
+    });
+
+    dbSearchInput.addEventListener("input", () => renderDrawerDb());
+    dbClearSearchBtn.addEventListener("click", () => {
+      dbSearchInput.value = "";
+      dbFilterCab = "all";
+      dbFilterBtns.forEach((b) => b.classList.toggle("active", b.dataset.filterCab === "all"));
+      renderDrawerDb();
+    });
+
+    dbFilterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dbFilterCab = btn.dataset.filterCab;
+        dbFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        renderDrawerDb();
+      });
     });
 
     manualAddBtn.addEventListener("click", handleManualAdd);
@@ -1052,6 +1548,13 @@
       line1Input.focus();
     });
 
+    exportJsonBtn.addEventListener("click", exportBackupJson);
+    importJsonBtn.addEventListener("click", () => importJsonInput.click());
+    importJsonInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleImportJsonFile(file);
+    });
+
     line1Input.addEventListener("input", () => renderLabel());
     line2Input.addEventListener("input", () => renderLabel());
     connectBtn.addEventListener("click", connectPrinter);
@@ -1060,6 +1563,7 @@
     updateCabinetUI();
     renderLabel();
     renderAlphaList();
+    renderDrawerDb();
   </script>
 </body>
 </html>
